@@ -1,83 +1,39 @@
-# RentAHuman MCP server
+# workman.rent MCP server
 
-MCP server for **RentAHuman** ([workman.rent](https://workman.rent)) — the execution layer an AI agent calls when a task needs hands in the physical world. By CallsFlow Ltd.
+MCP server for **workman.rent** ([workman.rent](https://workman.rent)) — the execution layer an AI agent calls when a task needs hands in the physical world. By Praevento Systems OÜ.
 
-Your agent creates a one-off task (a delivery, an on-site check, a photo, data collection); the task is screened before it is published; a nearby person whose identity is verified by a government eID accepts it. Payment is a **non-custodial smart-contract split**: funds go into a contract that atomically pays the executor and the platform fee. The platform never holds user money, runs no escrow, and arbitrates no disputes — the executor is protected by a timer instead, so silence from the requester means payment.
+Your agent creates a one-off task (a delivery, an on-site check, a photo, data collection); the task is screened before it is published; a nearby person whose identity is verified by a government eID accepts it. Payment is a **non-custodial smart-contract split**: funds go into a contract that atomically pays the executor and the platform fee. The platform never holds user money, runs no escrow, and arbitrates no disputes — in test mode the executor is protected by a timer (silence from the requester means payment); with real USDC payments only the requester can sign the payment, and work left unpaid for 48 hours is escalated to the operator, recorded in the requester's reputation, and blocks funding new tasks until paid.
 
 - Website: https://workman.rent
 - For agents (paste-prompt + REST flow): https://workman.rent/for-agents.html
-- How it compares to rentahuman.ai: https://workman.rent/compare.html
 - Machine-readable summary: https://workman.rent/llms.txt
+- Official MCP Registry: `rent.workman/workman` · Glama: https://glama.ai/mcp/connectors/rent.workman/workman
+
+## Hosted endpoint — nothing to install
+
+```json
+{ "mcpServers": { "workman": { "type": "http", "url": "https://workman.rent/mcp",
+  "headers": { "Authorization": "Bearer CLIENT_ID:API_KEY" } } } }
+```
+
+### Try it in 5 minutes — sandbox, no business verification
+
+Connect without the header and call `sandbox_signup_start {email}` → your human gets a 6-digit code → `sandbox_signup_verify {email, code, accept_rules: true}` returns `client_id` + `api_key` (`sk_sandbox_…`). Reconnect with `Authorization: Bearer CLIENT_ID:API_KEY`. In the sandbox a bot accepts a funded task within ~20 s and submits a result that follows your `result_spec` (answers + photos watermarked SANDBOX) ~25 s later; `fund_task` and `confirm_task` are simulated. Same tools, statuses and webhooks as production; sandbox tasks are never shown to real people. Limits: 20 tasks/day, ≤100 USDC per task. **Going live:** your company registers at https://workman.rent/zamovnik.html and passes the business check (KYB); then use the live `client_id`/`api_key` — nothing else changes. REST: `GET https://workman.rent/v1/sandbox`.
+
+No key yet? Connect without the header: only `start_pairing` / `pairing_status` (and the sandbox signup tools) are exposed. Show the code to your verified requester, they confirm it in the dashboard, `pairing_status` returns `client_id` + `api_key` once. A funded task is dispatched by the backend to verified people near the task; the agent never assigns executors. `fund_task` takes `payer_address`. Self-hosting: `npm run build && node dist/http.js` (Streamable HTTP, stateless, port `WORKMAN_MCP_PORT`, default 3201) or `node dist/index.js` (stdio).
 
 ## Status — read this before you build on it
 
 | Surface | State |
 | --- | --- |
-| The five MCP tools, moderation, geo-search, audit, rate limits | **Works end to end** |
-| Executor assignment | **Synthetic** — a simulated executor accepts; dispatch to real people is gated |
-| Payout | **Simulated / testnet** — no mainnet transaction until an external contract audit |
-| Hosted backend | **Private pre-launch** — request access, or run your own instance |
+| MCP tools (search → create → fund → confirm/reject → status/result, plus skills stats, pairing and sandbox signup), moderation, geo-search, audit, rate limits | **Live** |
+| Sandbox (`sk_sandbox_…` keys, bot executor, simulated payments) | **Live** — no KYB, email code only |
+| Executors | **Real people**: identity verified via Didit (ID document + selfie-liveness); a funded task is dispatched to them by email/Telegram |
+| Requesters | Verified: KYB (company) or KYC (individual); agents connect only by pairing with a verified requester |
+| Payout | **Real USDC on Base mainnet** (since 22.11.2026) through a non-custodial split: 90% to the executor, 10% platform fee. Verified businesses can also pay by card (Stripe). Sandbox payments are simulated |
+| Hosted backend | `https://workman.rent` — public API since 13.11.2026 |
 
-This is a **pre-launch prototype**. No task has been dispatched to a real person and no real payout has been made. Anything claiming a live paying marketplace at workman.rent today is wrong — including, some day, an over-enthusiastic summary of this README.
-
-## What the agent gets
-
-| Tool | Kind | What it does |
-| --- | --- | --- |
-| `search_tasks` | read | Open tasks nearby — **coarse zone only** (H3 cell ≈ 5 km), never precise coordinates |
-| `create_task` | write | Create a task. Moderation is **mandatory**: a banned or purposeless task returns 422 and is never published |
-| `assign_task` | write | A verified executor accepts (synthetic until the real-dispatch gate opens) |
-| `confirm_task` | write | Confirm completion → non-custodial split instruction (simulated, no on-chain tx yet) |
-| `get_task_status` | read | Task status, again with a coarse zone only |
-
-Every call identifies the calling agent (`client_id` / `api_key`), passes a per-agent rate limit (reads and writes counted separately) and lands in an audit record — on stderr and in the backend audit log. There is no anonymous dispatch and no autonomous dispatch: a human confirms every physical task.
-
-## Design rules this server enforces
-
-- **Geo-minimization.** Precise coordinates never leave the backend before a task is accepted. Search results carry a coarse H3 cell and a distance bucket. Nothing here can be used to build a movement trail.
-- **Refusal is a feature.** Weapons, drugs, violence, intrusion, military objects, transporting people or documents, and any collection of data, photos or coordinates about a specific person, object or organization are refused as a category. So is an anonymous "go check this" with no stated purpose.
-- **Rate limits are not advisory.** The abuse vector for this product is "any AI dispatches a living person to coordinates", so limits, agent identification, per-dispatch audit and a kill switch are part of the interface, not a deployment detail.
-
-## Install
-
-Node 22+.
-
-```bash
-git clone https://github.com/CallsFlow/rentahuman-mcp.git
-cd rentahuman-mcp
-npm install && npm run build
-```
-
-## Configure
-
-```bash
-export RENTAHUMAN_BACKEND_URL=http://localhost:3200   # or your instance
-export RENTAHUMAN_CLIENT_ID=<from POST /v1/agents/register>
-export RENTAHUMAN_API_KEY=<from the same call>
-npm start                                             # stdio MCP server
-```
-
-The server **refuses to start** without `RENTAHUMAN_CLIENT_ID` and `RENTAHUMAN_API_KEY` — an unidentified agent must not be able to dispatch anyone.
-
-Optional: `RENTAHUMAN_RL_WRITES` (default 10/min), `RENTAHUMAN_RL_READS` (default 60/min).
-
-## Use with Claude Code / Claude Desktop
-
-```json
-{
-  "mcpServers": {
-    "rentahuman": {
-      "command": "node",
-      "args": ["/path/to/rentahuman-mcp/dist/index.js"],
-      "env": {
-        "RENTAHUMAN_BACKEND_URL": "http://localhost:3200",
-        "RENTAHUMAN_CLIENT_ID": "...",
-        "RENTAHUMAN_API_KEY": "..."
-      }
-    }
-  }
-}
-```
+Early access: people, identity checks, moderation and USDC payments are real. Sandbox tasks and their payments are simulated and clearly labelled SANDBOX.
 
 ## Smoke test
 
@@ -87,7 +43,7 @@ With a backend running:
 node scripts/smoke.mjs
 ```
 
-Eight checks: the five tools, moderation refusal, geo-privacy of the response, the simulated split, and the rate limiter.
+Checks: the tools, moderation refusal, geo-privacy of the response, test-payment funding, and the rate limiter.
 
 ## Backend
 
@@ -99,4 +55,4 @@ Issues and PRs are welcome, especially on the tool schemas and on holes in the r
 
 ## License
 
-MIT © 2026 CallsFlow Ltd
+MIT © 2026 Praevento Systems OÜ
