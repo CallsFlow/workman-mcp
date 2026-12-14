@@ -1,6 +1,6 @@
 import { BACKEND_URL, CLIENT_ID, API_KEY, REQUEST_TIMEOUT_MS } from './constants.js';
 
-// RentAHuman backend client. Agent identification: client_id + api_key ->
+// workman.rent backend client. Agent identification: client_id + api_key ->
 // bearer token (cached, refreshed on 401). In mock mode assign_task runs as a
 // SYNTHETIC executor (dispatch to a real person is gated): we provision a mock
 // executor here and call assign with its token.

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * RentAHuman MCP server (workman.rent) — mock/testnet-first.
+ * workman.rent MCP server — mock/testnet-first.
  *
- * Wraps the RentAHuman backend. Every tool identifies the calling agent
+ * Wraps the workman.rent backend. Every tool identifies the calling agent
  * (client_id/api_key from env), passes a per-agent rate limit and leaves an
  * audit record. Real people and real money are behind a gate: assignment and
  * the payout split here are SIMULATED (synthetic executor, no on-chain tx).
@@ -68,7 +68,7 @@ async function guarded(
   }
 }
 
-const server = new McpServer({ name: 'rentahuman-mcp-server', version: '0.1.0' });
+const server = new McpServer({ name: 'workman-mcp-server', version: '0.1.0' });
 
 const SearchSchema = z
   .object({
@@ -230,7 +230,7 @@ async function main(): Promise<void> {
   }
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  process.stderr.write('[rentahuman-mcp-server] running via stdio (mock/testnet)\n');
+  process.stderr.write('[workman-mcp-server] running via stdio (mock/testnet)\n');
 }
 
 main().catch((err: unknown) => {

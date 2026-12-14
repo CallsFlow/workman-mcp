@@ -1,16 +1,16 @@
 {
-  "name": "rentahuman-mcp-server",
+  "name": "workman-mcp-server",
   "version": "0.1.0",
-  "description": "MCP server for RentAHuman (workman.rent) — let an AI agent hire an identity-verified person for a short real-world task. Non-custodial payment, no escrow.",
+  "description": "MCP server for workman.rent: let an AI agent hire an ID-verified person for a short real-world task.",
   "license": "MIT",
-  "author": "CallsFlow Ltd",
+  "author": "Praevento Systems OÜ",
   "homepage": "https://workman.rent",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/CallsFlow/rentahuman-mcp.git"
+    "url": "git+https://github.com/CallsFlow/workman-mcp.git"
   },
   "bugs": {
-    "url": "https://github.com/CallsFlow/rentahuman-mcp/issues"
+    "url": "https://github.com/CallsFlow/workman-mcp/issues"
   },
   "keywords": [
     "mcp",
