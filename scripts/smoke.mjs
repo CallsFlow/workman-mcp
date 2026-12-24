@@ -13,7 +13,7 @@ const reg = await fetch(`${B}/v1/agents/register`, {
     email: `mcp-smoke-${Date.now()}@test.local`,
     legal_name: 'Smoke Test LLC',
     jurisdiction: 'EE',
-    responsible_person: 'Test Operator',
+    accept_rules: true, responsible_person: 'Test Operator',
   }),
 }).then(j);
 console.log('agent registered:', reg.client_id, '| kyb:', reg.kyb_status);
@@ -23,10 +23,11 @@ const transport = new StdioClientTransport({
   args: [new URL('../dist/index.js', import.meta.url).pathname],
   env: {
     ...process.env,
-    RENTAHUMAN_BACKEND_URL: B,
-    RENTAHUMAN_CLIENT_ID: reg.client_id,
-    RENTAHUMAN_API_KEY: reg.api_key,
-    RENTAHUMAN_RL_WRITES: '5',
+    WORKMAN_BACKEND_URL: B,
+    WORKMAN_CLIENT_ID: reg.client_id,
+    WORKMAN_API_KEY: reg.api_key,
+    WORKMAN_RL_WRITES: '8',
+    WORKMAN_PAYER_ADDRESS: '0xA9E1000000000000000000000000000000000001',
   },
 });
 const client = new Client({ name: 'smoke', version: '1.0.0' });
@@ -67,42 +68,19 @@ const s = await call('search_tasks', { lat: 50.4501, lng: 30.5234, radius_m: 500
 const hasExactCoords = /"lat"|"lng"|"geom"/.test(s.txt);
 console.log('4) search_tasks count=', s.sc?.count, '| leaks exact coords:', hasExactCoords);
 
-// x402: a task must be funded by the requesting agent before anyone can be
-// dispatched (money into the split contract first, work second). Funding is a
-// plain REST step, not an MCP tool — the agent pays, the server never holds it.
-const agentToken = await fetch(`${B}/v1/auth/token`, {
-  method: 'POST',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ client_id: reg.client_id, api_key: reg.api_key }),
-}).then(j).then((x) => x.access_token);
-const fund = (headers) => fetch(`${B}/v1/tasks/${taskId}/fund`, {
-  method: 'POST',
-  headers: { 'content-type': 'application/json', authorization: `Bearer ${agentToken}`, ...headers },
-});
-const req402 = await fund({}).then(j);
-const acc = req402.accepts?.[0];
-const xPayment = Buffer.from(JSON.stringify({
-  x402Version: 1, scheme: acc?.scheme, network: acc?.network,
-  payload: {
-    asset: acc?.asset, payTo: acc?.payTo, amount: acc?.maxAmountRequired,
-    from: '0xAGENTwalletSIM0000000000000000000000000001', signature: 'sim-eip3009-sig',
-  },
-})).toString('base64');
-const funded = await fund({ 'x-payment': xPayment }).then(j);
-console.log('4b) task funded (x402, simulated):', funded.funded === true);
-
-const a = await call('assign_task', { task_id: taskId });
-console.log('5) assign_task:', !a.isError, '| status=', a.sc?.status);
+// x402: a task must be funded by the requesting agent before it is dispatched to people.
+// Executors are real verified people who accept via the backend dispatch — the agent never assigns.
+const fd = await call('fund_task', { task_id: taskId });
+console.log('5) task funded via MCP fund_task (x402, test payment):', !fd.isError && fd.sc?.funded === true);
 
 const cf = await call('confirm_task', { task_id: taskId });
-console.log('6) confirm_task:', !cf.isError, '| split.simulated=', cf.sc?.split?.simulated,
-  '| executor=', cf.sc?.split?.executor_usdc, 'fee=', cf.sc?.split?.fee_usdc);
+console.log('6) confirm_task before a person accepted -> refused:', cf.isError === true);
 
 const st = await call('get_task_status', { task_id: taskId });
 console.log('7) get_task_status:', st.sc?.status);
 
 let rlHit = false;
-for (let i = 0; i < 8; i++) {
+for (let i = 0; i < 12; i++) {
   const r = await call('create_task', {
     title: `rl test ${i}`, description: 'flood',
     purpose: 'Load test for the agent rate limiter',

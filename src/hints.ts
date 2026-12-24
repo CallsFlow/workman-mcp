@@ -1,0 +1,32 @@
+// 21.11: backend hints (next / next_action / usage / errors) speak REST ("POST /v1/tasks/<id>/fund"),
+// but an agent behind a Claude.ai / ChatGPT connector has only tools — it cannot call REST with this key.
+// Rewrite REST mentions into the matching MCP tool names. Unknown paths and full URLs (curl quickstarts: …workman.rent/v1/…) are left as is.
+const ID = String.raw`(?:\{id\}|:id|<id>|\$\{id\}|[0-9a-fA-F-]{36})`;
+const RULES: ReadonlyArray<[RegExp, string]> = [
+  [new RegExp(String.raw`(?:POST\s+)?(?<![\w.])/v1/tasks/${ID}/fund\b`, 'g'), 'fund_task'],
+  [new RegExp(String.raw`(?:GET\s+)?(?<![\w.])/v1/tasks/${ID}/result\b`, 'g'), 'get_task_result'],
+  [new RegExp(String.raw`(?:POST\s+)?(?<![\w.])/v1/tasks/${ID}/confirm\b`, 'g'), 'confirm_task'],
+  [new RegExp(String.raw`(?:POST\s+)?(?<![\w.])/v1/tasks/${ID}/reject\b`, 'g'), 'reject_task'],
+  [new RegExp(String.raw`(?:POST\s+)?(?<![\w.])/v1/tasks/${ID}/cancel\b`, 'g'), 'cancel_task'],
+  [new RegExp(String.raw`(?:GET\s+)?(?<![\w.])/v1/tasks/${ID}(?![\w/-])`, 'g'), 'get_task_status'],
+  [/POST\s+(?<![\w.])\/v1\/tasks(?![\w/-])/g, 'create_task'],
+  [/(?:GET\s+)?(?<![\w.])\/v1\/task-templates\b/g, 'list_task_templates'],
+  [/(?:GET\s+)?(?<![\w.])\/v1\/pairing\/status(?:\?code=\S*)?/g, 'pairing_status'],
+  [/(?:POST\s+)?(?<![\w.])\/v1\/sandbox\/signup\/(start|verify)\b/g, 'sandbox_signup_$1'],
+  [/\bor \/reject\b/g, 'or reject_task'],
+  [/ or use webhooks\b/g, ''],
+];
+
+export function toToolHints(s: string): string {
+  return RULES.reduce((acc, [re, to]) => acc.replace(re, to), s);
+}
+
+/** Deep rewrite of every string value (URLs untouched: they start with http). */
+export function rewriteHints<T>(v: T): T {
+  if (typeof v === 'string') return (/^https?:\/\//.test(v) ? v : toToolHints(v)) as T;
+  if (Array.isArray(v)) return v.map(rewriteHints) as T;
+  if (v && typeof v === 'object') {
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, rewriteHints(x)])) as T;
+  }
+  return v;
+}

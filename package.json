@@ -1,7 +1,7 @@
 {
-  "name": "workman-mcp-server",
-  "version": "0.1.0",
-  "description": "MCP server for workman.rent: let an AI agent hire an ID-verified person for a short real-world task.",
+  "name": "workman-mcp",
+  "version": "0.2.2",
+  "description": "MCP server for workman.rent: AI agents hire ID-verified people for store visits, storefront photos, shelf price checks and business calls.",
   "license": "MIT",
   "author": "Praevento Systems OÜ",
   "homepage": "https://workman.rent",
@@ -14,33 +14,36 @@
   },
   "keywords": [
     "mcp",
+    "mcp-server",
     "model-context-protocol",
     "ai-agents",
-    "marketplace",
+    "hire-humans",
     "human-in-the-loop",
+    "store-check",
+    "storefront-photo",
+    "shelf-price",
+    "mystery-shopping",
+    "field-work",
     "identity-verification",
-    "kyc",
-    "non-custodial",
-    "usdc",
-    "base",
-    "real-world-actions"
+    "x402",
+    "usdc"
   ],
   "type": "module",
   "main": "dist/index.js",
   "files": [
     "dist",
-    "src",
     "README.md",
     "LICENSE"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=20"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
@@ -50,5 +53,9 @@
     "@types/node": "^22.10.5",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3"
-  }
+  },
+  "bin": {
+    "workman-mcp": "dist/index.js"
+  },
+  "mcpName": "rent.workman/workman"
 }
