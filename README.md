@@ -17,10 +17,15 @@ Your agent creates a one-off task (a delivery, an on-site check, a photo, data c
 
 Coverage depends on verified people near the task, so test with a sandbox task first and ask before planning volume.
 
-## Run locally with npx
+## Run locally from source
+
+```bash
+git clone https://github.com/CallsFlow/workman-mcp.git && cd workman-mcp
+npm ci && npm run build
+```
 
 ```json
-{ "mcpServers": { "workman": { "command": "npx", "args": ["-y", "workman-mcp"],
+{ "mcpServers": { "workman": { "command": "node", "args": ["/path/to/workman-mcp/dist/index.js"],
   "env": { "WORKMAN_CLIENT_ID": "…", "WORKMAN_API_KEY": "…" } } } }
 ```
 
