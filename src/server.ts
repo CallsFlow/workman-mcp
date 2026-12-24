@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { makeBackend, pairing, templates, sandbox, BackendError, type Creds } from './client.js';
-import { enforceRateLimit, RateLimitError } from './ratelimit.js';
+import { chargeVerified, enforceRateLimit, RateLimitError } from './ratelimit.js';
 import { auditTool } from './audit.js';
 import { rewriteHints, toToolHints } from './hints.js';
 
@@ -48,9 +48,7 @@ async function guarded(
   fwd?: string,
 ): Promise<ToolResult> {
   try {
-    // client_id is not verified yet at this point, so the bucket also includes the client IP:
-    // someone who only knows a client_id (or an anonymous caller) cannot lock others out.
-    enforceRateLimit(`${agent}|${fwd ?? 'local'}`, kind);
+    enforceRateLimit(agent, fwd, kind);
   } catch (err) {
     if (err instanceof RateLimitError) {
       auditTool(agent, tool, 'denied', { reason: 'rate_limit' });
@@ -63,10 +61,13 @@ async function guarded(
   }
   try {
     const data = await fn();
+    if (!ANONYMOUS_TOOLS.has(tool)) chargeVerified(agent, kind);
     auditTool(agent, tool, 'ok');
     return ok(data);
   } catch (err) {
     if (err instanceof BackendError) {
+      // Any 4xx except 401/403/429 means the credentials were accepted and the request was judged.
+      if (!ANONYMOUS_TOOLS.has(tool) && err.status >= 400 && err.status < 500 && ![401, 403, 429].includes(err.status)) chargeVerified(agent, kind);
       auditTool(agent, tool, 'error', { status: err.status, message: err.message });
       if (err.status === 422) {
         return fail(`Rejected (422): ${err.message}. Revise the request and retry.`);
