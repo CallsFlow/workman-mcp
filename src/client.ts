@@ -252,5 +252,5 @@ export const pairing = {
       'POST', '/v1/pairing/code', { fwd },
     ),
   status: (pairingId: string, fwd?: string) =>
-    http<Record<string, unknown>>('GET', `/v1/pairing/status?pairing_id=${encodeURIComponent(pairingId)}`, { fwd }),
+    http<Record<string, unknown>>('POST', '/v1/pairing/status', { body: { pairing_id: pairingId }, fwd }),
 };

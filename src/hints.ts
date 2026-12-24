@@ -11,7 +11,7 @@ const RULES: ReadonlyArray<[RegExp, string]> = [
   [new RegExp(String.raw`(?:GET\s+)?(?<![\w.])/v1/tasks/${ID}(?![\w/-])`, 'g'), 'get_task_status'],
   [/POST\s+(?<![\w.])\/v1\/tasks(?![\w/-])/g, 'create_task'],
   [/(?:GET\s+)?(?<![\w.])\/v1\/task-templates\b/g, 'list_task_templates'],
-  [/(?:GET\s+)?(?<![\w.])\/v1\/pairing\/status(?:\?(?:code|pairing_id)=\S*)?/g, 'pairing_status with pairing_id'],
+  [/(?:(?:GET|POST)\s+)?(?<![\w.])\/v1\/pairing\/status(?:\?code=\S*)?/g, 'pairing_status'],
   [/(?:POST\s+)?(?<![\w.])\/v1\/sandbox\/signup\/(start|verify)\b/g, 'sandbox_signup_$1'],
   [/\bor \/reject\b/g, 'or reject_task'],
   [/ or use webhooks\b/g, ''],
