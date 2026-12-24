@@ -21,12 +21,18 @@ export function toToolHints(s: string): string {
   return RULES.reduce((acc, [re, to]) => acc.replace(re, to), s);
 }
 
-/** Deep rewrite of every string value (URLs untouched: they start with http). */
-export function rewriteHints<T>(v: T): T {
-  if (typeof v === 'string') return (/^https?:\/\//.test(v) ? v : toToolHints(v)) as T;
-  if (Array.isArray(v)) return v.map(rewriteHints) as T;
+// Only backend-authored fields are rewritten; anything written by people (title, description,
+// result_text, answers…) is returned verbatim.
+const HINT_KEYS = new Set(['next', 'next_action', 'usage', 'instruction', 'quickstart', 'note', 'action', 'hint', 'auth', 'error', 'message']);
+// Containers filled by people: nothing below them is a hint, whatever the key is called.
+const USER_KEYS = new Set(['answers', 'result', 'submission', 'result_spec', 'checklist']);
+
+export function rewriteHints<T>(v: T, inHint = false): T {
+  if (typeof v === 'string') return (!inHint || /^https?:\/\//.test(v) ? v : toToolHints(v)) as T;
+  if (Array.isArray(v)) return v.map((x) => rewriteHints(x, inHint)) as T;
   if (v && typeof v === 'object') {
-    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, rewriteHints(x)])) as T;
+    return Object.fromEntries(Object.entries(v).map(([k, x]) =>
+      [k, USER_KEYS.has(k) ? x : rewriteHints(x, inHint || HINT_KEYS.has(k))])) as T;
   }
   return v;
 }
