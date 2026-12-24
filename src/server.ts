@@ -120,7 +120,7 @@ const INSTRUCTIONS =
   '(sent as Authorization: Bearer <client_id>:<api_key>). Live tasks need a verified business at https://workman.rent/client.html.';
 
 export function buildServer(ctx: Ctx): McpServer {
-  const server = new McpServer({ name: 'workman-mcp-server', version: '0.2.2' }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'workman-mcp-server', version: '0.2.3' }, { instructions: INSTRUCTIONS });
   const fwd = ctx.fwd;
   const limited = (agent: string, tool: string, kind: 'read' | 'write', fn: () => Promise<Record<string, unknown>>) =>
     guarded(agent, tool, kind, fn, fwd);
@@ -135,7 +135,8 @@ export function buildServer(ctx: Ctx): McpServer {
       description:
         'Creates a short pairing code (valid 15 min) that a VERIFIED requester confirms in the dashboard at ' +
         'https://workman.rent/client.html to link an API key. There is no anonymous self-registration.\n' +
-        'Returns: { code, expires_in, poll_after, instruction }',
+        'Show the human only the code. Keep pairing_id private: it is what collects the key.\n' +
+        'Returns: { pairing_id, code, expires_in, poll_after, instruction }',
       inputSchema: {},
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
@@ -147,13 +148,13 @@ export function buildServer(ctx: Ctx): McpServer {
     {
       title: 'Poll pairing status; returns client_id + api_key ONCE',
       description:
-        'Status of a pairing code. While pending returns { status }. Once the requester has confirmed, ' +
+        'Status of a pairing, looked up by the pairing_id that came with the code. While pending returns { status }. Once the requester has confirmed, ' +
         'returns { status: "ready", client_id, api_key } exactly once (the key is not shown again). ' +
         'The key is sent as the header Authorization: Bearer <client_id>:<api_key>.',
-      inputSchema: { code: z.string().min(4).max(64).describe('Pairing code') },
+      inputSchema: { pairing_id: z.string().uuid().describe('pairing_id returned together with the pairing code (not the RENT-… code)') },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    async (p) => limited('pairing', 'pairing_status', 'read', async () => withConnectorUrl(await pairing.status(p.code, fwd))),
+    async (p) => limited('pairing', 'pairing_status', 'read', async () => withConnectorUrl(await pairing.status(p.pairing_id, fwd))),
   );
 
   server.registerTool(

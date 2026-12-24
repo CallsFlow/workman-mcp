@@ -251,6 +251,6 @@ export const pairing = {
     http<{ pairing_id: string; code: string; expires_in: number; poll_after: number; instruction: string }>(
       'POST', '/v1/pairing/code', { fwd },
     ),
-  status: (code: string, fwd?: string) =>
-    http<Record<string, unknown>>('GET', `/v1/pairing/status?code=${encodeURIComponent(code)}`, { fwd }),
+  status: (pairingId: string, fwd?: string) =>
+    http<Record<string, unknown>>('GET', `/v1/pairing/status?pairing_id=${encodeURIComponent(pairingId)}`, { fwd }),
 };

@@ -1,6 +1,6 @@
 {
   "name": "workman-mcp",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "MCP server for workman.rent: AI agents hire ID-verified people for store visits, storefront photos, shelf price checks and business calls.",
   "license": "MIT",
   "author": "Praevento Systems OÜ",
