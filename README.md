@@ -1,5 +1,7 @@
 # workman.rent MCP server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-callsflow-workman-mcp-baf1ee31/badge.svg)](https://www.tensorblock.co/mcp/servers/github-callsflow-workman-mcp-baf1ee31)
+
 MCP server for **workman.rent** ([workman.rent](https://workman.rent)) — the execution layer an AI agent calls when a task needs hands in the physical world. By Praevento Systems OÜ.
 
 Your agent creates a one-off task (a delivery, an on-site check, a photo, data collection); the task is screened before it is published; a nearby person who has passed an identity check (ID document + selfie liveness) accepts it. Payment is a **non-custodial smart-contract split**: funds go into a contract that atomically pays the executor and the platform fee. With USDC the platform never holds user money and runs no escrow; card payments are held on the card and captured only when you confirm the result. The platform arbitrates no disputes — in test mode the executor is protected by a timer (silence from the requester means payment); with real USDC payments only the requester can sign the payment, and work left unpaid for 48 hours is escalated to the operator, recorded in the requester's reputation, and blocks funding new tasks until paid.
